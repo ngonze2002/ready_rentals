@@ -20,11 +20,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _confirmPasswordCtrl = TextEditingController(); // ← NEW
   final _nationalIdCtrl = TextEditingController();
   final _authService = AuthService();
 
   UserRole _role = UserRole.tenant;
   bool _obscurePass = true;
+  bool _obscureConfirmPass = true; // ← NEW
   bool _loading = false;
   String? _error;
 
@@ -34,6 +36,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
+    _confirmPasswordCtrl.dispose(); // ← NEW
     _nationalIdCtrl.dispose();
     super.dispose();
   }
@@ -285,6 +288,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     }
                     if (v.length < 8) {
                       return 'Password must be at least 8 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // ← NEW: Confirm Password field
+                _label('Confirm password'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _confirmPasswordCtrl,
+                  obscureText: _obscureConfirmPass,
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: InputDecoration(
+                    hintText: 'Re-enter your password',
+                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPass
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: AppColors.textMuted,
+                        size: 20,
+                      ),
+                      onPressed: () => setState(
+                              () => _obscureConfirmPass = !_obscureConfirmPass),
+                    ),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) {
+                      return 'Please confirm your password';
+                    }
+                    if (v != _passwordCtrl.text) {
+                      return 'Passwords do not match';
                     }
                     return null;
                   },
