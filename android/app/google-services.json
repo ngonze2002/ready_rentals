@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "880566160689",
+    "firebase_url": "https://readyrentals-efa23-default-rtdb.firebaseio.com",
+    "project_id": "readyrentals-efa23",
+    "storage_bucket": "readyrentals-efa23.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:880566160689:android:8f4b77d763c3f6b4997410",
+        "android_client_info": {
+          "package_name": "com.readyrentals.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "880566160689-l51ffhe56bh6o8uppl1if62ksns4b004.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.readyrentals.app",
+            "certificate_hash": "d90a5926428fb7e5aa6c0d0d59a833cbe0a43a14"
+          }
+        },
+        {
+          "client_id": "880566160689-rkss2k2roptrvca93e7fud7hmrv4k3i5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQ99b46RZl8jai6sY1lccpQ79iw21RIpQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "880566160689-rkss2k2roptrvca93e7fud7hmrv4k3i5.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "880566160689-n13q2vget8sc0vo23vcd8ljj5o99vhht.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.readyrentals"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

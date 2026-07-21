@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //────────────────────────────────────────────────────────
+    // Helpers
+    //────────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function getUserRole() {
+      return get(
+        /databases/$(database)/documents/users/$(request.auth.uid)
+      ).data.role;
+    }
+
+    function isLandlord() {
+      return getUserRole() == "landlord";
+    }
+
+    function isAdmin() {
+      return getUserRole() == "admin";
+    }
+
+    // True when the incoming write ONLY changes counter fields.
+    // Uses Firestore's diff() to inspect exactly which fields are
+    // being written — if anything outside this set is touched the
+    // rule evaluates to false and the write is denied.
+    // This lets any signed-in tenant call incrementViewCount() or
+    // toggle a favourite without being able to alter rent, title,
+    // landlordId, status, or any other sensitive field.
+    function isCounterUpdateOnly() {
+      let allowed = ['viewCount', 'favouriteCount'];
+      return request.resource.data.diff(resource.data)
+               .affectedKeys()
+               .hasOnly(allowed);
+    }
+
+    //────────────────────────────────────────────────────────
+    // Users
+    //────────────────────────────────────────────────────────
+
+    match /users/{uid} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isOwner(uid);
+
+      allow update: if isOwner(uid) || isAdmin();
+
+      allow delete: if isOwner(uid) || isAdmin();
+
+      match /favorites/{propertyId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    //────────────────────────────────────────────────────────
+    // Properties
+    //────────────────────────────────────────────────────────
+
+    match /properties/{propertyId} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isLandlord()
+        && request.resource.data.landlordId == request.auth.uid;
+
+      // Three cases that may update a property document:
+      //   1. The landlord who owns it (full edit rights)
+      //   2. An admin (full edit rights)
+      //   3. Any signed-in user — BUT only if the write touches
+      //      viewCount and/or favouriteCount and nothing else.
+      //      This is what allows tenants to call incrementViewCount()
+      //      and addFavorite()/removeFavorite() without getting a
+      //      permission-denied error.
+      allow update: if isSignedIn()
+        && (
+          resource.data.landlordId == request.auth.uid
+          || isAdmin()
+          || isCounterUpdateOnly()
+        );
+
+      allow delete: if isSignedIn()
+        && (
+          resource.data.landlordId == request.auth.uid
+          || isAdmin()
+        );
+    }
+
+    //────────────────────────────────────────────────────────
+    // Chats
+    //────────────────────────────────────────────────────────
+
+    match /chats/{chatId} {
+
+      // A user may read a chat if:
+      //   1. The document doesn't exist yet — getOrCreateChat() does
+      //      a get() on a not-yet-created doc; denying that would
+      //      prevent chat creation from ever succeeding.
+      //   2. They are a participant in the thread.
+      //   3. They are the landlord of the chat — required for the
+      //      landlordInquiriesStream / propertyInquiriesStream queries
+      //      (`chats where landlordId == uid`) to be allowed. Without
+      //      this Firestore rejects the whole collection query.
+      allow read: if isSignedIn()
+        && (
+          resource == null
+          || request.auth.uid in resource.data.participants
+          || request.auth.uid == resource.data.landlordId
+        );
+
+      // Only participants may create a chat
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2;
+
+      // Only participants may update (send messages, mark read, etc.)
+      allow update: if isSignedIn()
+        && resource != null
+        && request.auth.uid in resource.data.participants;
+
+      allow delete: if isAdmin();
+
+      //──────────────────────────────────────────────────────
+      // Messages sub-collection
+      //──────────────────────────────────────────────────────
+
+      match /messages/{messageId} {
+
+        allow read: if isSignedIn()
+          && exists(
+            /databases/$(database)/documents/chats/$(chatId)
+          )
+          && request.auth.uid in get(
+            /databases/$(database)/documents/chats/$(chatId)
+          ).data.participants;
+
+        allow create: if isSignedIn()
+          && exists(
+            /databases/$(database)/documents/chats/$(chatId)
+          )
+          && request.resource.data.senderId == request.auth.uid
+          && request.auth.uid in get(
+            /databases/$(database)/documents/chats/$(chatId)
+          ).data.participants;
+
+        // Messages are immutable once sent
+        allow update, delete: if false;
+      }
+    }
+
+    //────────────────────────────────────────────────────────
+    // Notifications
+    //────────────────────────────────────────────────────────
+
+    match /notifications/{notifId} {
+
+      // Only the recipient may read their own notifications
+      allow read: if isSignedIn()
+        && request.auth.uid == resource.data.userId;
+
+      // Any signed-in user can create — ChatService writes
+      // notifications on behalf of the other party
+      allow create: if isSignedIn();
+
+      // Only the recipient can mark as read or delete
+      allow update: if isSignedIn()
+        && request.auth.uid == resource.data.userId;
+
+      allow delete: if isSignedIn()
+        && request.auth.uid == resource.data.userId;
+    }
+
+    //────────────────────────────────────────────────────────
+    // Boosts
+    //────────────────────────────────────────────────────────
+
+    match /boosts/{boostId} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn() && isLandlord();
+
+      allow update, delete: if isAdmin();
+    }
+  }
+}
