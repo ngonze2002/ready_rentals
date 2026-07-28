@@ -28,7 +28,8 @@ import 'features/profile/screens/location_settings_screen.dart';
 import 'features/profile/screens/appearance_screen.dart';
 import 'features/landlord/screens/landlord_dashboard_screen.dart';
 import 'features/landlord/screens/add_listing_screen.dart';
-import 'features/landlord/screens/boost_listing_screen.dart';
+import 'features/payments/screens/boost_listing_screen.dart';
+import 'features/payments/screens/payment_history_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();  // ← WidgetsFlutterBinding, not WidgetsBinding
@@ -152,6 +153,10 @@ class ReadyRentalsApp extends StatelessWidget {
 
       case AppRoutes.boostListing:
         page = const BoostListingScreen();
+        break;
+
+      case AppRoutes.paymentHistory:
+        page = const PaymentHistoryScreen();
         break;
 
       default:

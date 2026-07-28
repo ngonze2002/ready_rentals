@@ -27,6 +27,7 @@ class AppRoutes {
   static const String editListing = '/edit-listing';
   static const String listingAnalytics = '/listing-analytics';
   static const String boostListing = '/boost-listing';
+  static const String paymentHistory  = '/payment-history';
 }
 
 class AppStrings {
@@ -35,6 +36,11 @@ class AppStrings {
 
   static const String kenyaCode = '+254';
   static const String currency = 'KSh';
+
+  static const String mpesaBackendUrl = String.fromEnvironment(
+    'MPESA_BACKEND_URL',
+    defaultValue: 'https://readyrentals-admin-3blx.vercel.app',
+  );
 
   // Firestore Collections
   static const String usersCollection = 'users';
