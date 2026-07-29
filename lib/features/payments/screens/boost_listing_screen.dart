@@ -159,7 +159,12 @@ class _BoostListingScreenState extends State<BoostListingScreen> {
                       }
 
                       if (snapshot.hasError) {
-                        return const Text('Failed to load packages');
+                        debugPrint(snapshot.error.toString());
+                        debugPrintStack(stackTrace: snapshot.stackTrace);
+
+                        return Center(
+                          child: Text(snapshot.error.toString()),
+                        );
                       }
 
                       final packages = snapshot.data ?? [];

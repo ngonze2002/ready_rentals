@@ -177,15 +177,16 @@ class BoostPackage {
             (t) => t.name == data['type'],
         orElse: () => TransactionType.boostBronze,
       ),
-      name: data['name'],
-      days: data['days'],
+      name: data['name'] ?? '',
+      days: (data['days'] as num).toInt(),
       amount: (data['price'] as num).toDouble(),
-      emoji: data['emoji'],
+      emoji: data['emoji'] ?? '',
       badge: data['badge'] ?? '',
-      visibilityMultiplier: data['visibilityMultiplier'] ?? 1,
+      visibilityMultiplier:
+      (data['visibilityMultiplier'] as num?)?.toInt() ?? 1,
       enabled: data['enabled'] ?? true,
-      order: data['order'] ?? 0,
-      features: List<String>.from(data['features'] ?? []),
+      order: (data['order'] as num?)?.toInt() ?? 0,
+      features: List<String>.from(data['features'] ?? const []),
     );
   }
 }

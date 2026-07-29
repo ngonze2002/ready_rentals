@@ -8,15 +8,12 @@ import '../../models/mpesa_transaction.dart';
 class MpesaService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // ── Backend URL ────────────────────────────────────────────
-  // Must match your Vercel deployment URL exactly (no trailing slash).
   static const String _backendUrl =
   String.fromEnvironment('MPESA_BACKEND_URL',
       defaultValue: 'https://readyrentals-admin-3blx.vercel.app');
 
   static const String _txCollection = 'mpesa_transactions';
 
-  // ── Initiate STK Push ──────────────────────────────────────
   Future<MpesaTransaction> initiateBoost({
     required String userId,
     required String propertyId,
@@ -25,7 +22,7 @@ class MpesaService {
   }) async {
     final phone = _normalisePhone(phoneNumber);
 
-    debugPrint('[MpesaService] POST $_backendUrl/api/mpesa/stk  phone=$phone type=${package.type.name}');
+    debugPrint('[MpesaService] POST $_backendUrl/api/mpesa/stk  phone=$phone packageId=${package.id}');
 
     http.Response response;
     try {
@@ -39,7 +36,8 @@ class MpesaService {
         body: jsonEncode({
           'userId':      userId,
           'propertyId':  propertyId,
-          'type':        package.type.name,
+          'packageId':   package.id,        // ← Firestore doc ID
+          'type':        package.type.name, // ← enum name for validation
           'amount':      package.amount.toInt(),
           'phone':       phone,
           'description': 'ReadyRentals ${package.name} Boost',
@@ -47,7 +45,6 @@ class MpesaService {
       )
           .timeout(const Duration(seconds: 30));
     } on Exception catch (e) {
-      // Network-level failure (no internet, DNS, timeout)
       debugPrint('[MpesaService] Network error: $e');
       throw MpesaException(
         'Could not reach the payment server. '
@@ -57,7 +54,6 @@ class MpesaService {
 
     debugPrint('[MpesaService] Response ${response.statusCode}: ${response.body}');
 
-    // Parse body regardless of status code so we can show the backend message
     Map<String, dynamic> data;
     try {
       data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -68,13 +64,11 @@ class MpesaService {
     }
 
     if (response.statusCode != 200) {
-      // Backend returned a structured error — show it directly
       final msg = data['error'] as String? ??
           'Payment failed (HTTP ${response.statusCode})';
       throw MpesaException(msg);
     }
 
-    // Success — build the local transaction object
     return MpesaTransaction(
       id:                data['transactionId'] as String,
       userId:            userId,
@@ -89,7 +83,6 @@ class MpesaService {
     );
   }
 
-  // ── Real-time Firestore stream ─────────────────────────────
   Stream<MpesaTransaction> transactionStream(String transactionId) {
     return _db
         .collection(_txCollection)
@@ -102,7 +95,6 @@ class MpesaService {
     });
   }
 
-  // ── Polling fallback ───────────────────────────────────────
   Future<TransactionStatus> queryStatus(String checkoutRequestId) async {
     try {
       final response = await http
@@ -125,7 +117,6 @@ class MpesaService {
     }
   }
 
-  // ── Transaction history ────────────────────────────────────
   Stream<List<MpesaTransaction>> userTransactions(String userId) {
     return _db
         .collection(_txCollection)
@@ -137,16 +128,12 @@ class MpesaService {
         .toList());
   }
 
-  // ── Single transaction ─────────────────────────────────────
   Future<MpesaTransaction?> getTransaction(String id) async {
     final doc = await _db.collection(_txCollection).doc(id).get();
     if (!doc.exists) return null;
     return MpesaTransaction.fromMap(doc.data()!, doc.id);
   }
 
-  // ── Phone normalisation ────────────────────────────────────
-  // Accepts: 0712345678 / +254712345678 / 254712345678 / 712345678
-  // Returns: 254712345678  (Daraja format — no leading +)
   String _normalisePhone(String raw) {
     final digits = raw.replaceAll(RegExp(r'[^\d]'), '');
     if (digits.startsWith('254') && digits.length == 12) return digits;
@@ -154,12 +141,10 @@ class MpesaService {
       return '254${digits.substring(1)}';
     }
     if (digits.length == 9) return '254$digits';
-    // Already normalised or unusual format — return as-is
     return digits;
   }
 }
 
-// ── Custom exception ───────────────────────────────────────
 class MpesaException implements Exception {
   final String message;
   const MpesaException(this.message);
