@@ -130,6 +130,8 @@ class PropertyService {
   }
 
   // ── Landlord's listings ───────────────────────────────────
+  // NOTE: Intentionally does NOT filter by isPublished so landlords
+  // can see all their listings (including removed/under_review) in dashboard.
   Stream<List<PropertyModel>> landlordProperties(String landlordId) {
     if (landlordId.isEmpty) {
       return Stream.value([]);
@@ -183,6 +185,7 @@ class PropertyService {
     int limit = 20,
   }) {
     Query query = _col
+        .where('isPublished', isEqualTo: true)
         .where('status', isEqualTo: 'vacant')
         .orderBy('isBoosted', descending: true)
         .orderBy('createdAt', descending: true)
@@ -209,7 +212,7 @@ class PropertyService {
   }
 
 
-// ─── GET PROPERTIES BY LANDLORD ───
+// ─── GET PROPERTIES BY LANDLORD (public profile) ───
   Stream<List<PropertyModel>> getPropertiesByLandlord(String landlordId) {
     if (landlordId.isEmpty) {
       return Stream.value([]);
@@ -217,6 +220,7 @@ class PropertyService {
     return _db
         .collection(AppStrings.propertiesCollection)
         .where('landlordId', isEqualTo: landlordId)
+        .where('isPublished', isEqualTo: true)
         .where('status', isEqualTo: PropertyStatus.vacant.name)
         .orderBy('createdAt', descending: true)
         .snapshots()
@@ -243,12 +247,12 @@ class PropertyService {
   //    in-memory on the returned snapshot.
   //
   // Firestore composite-index requirements:
-  //   • status Ascending, isBoosted Descending, createdAt Descending
-  //   • status Ascending, county Ascending, isBoosted Descending, createdAt Descending
-  //   • status Ascending, town Ascending, isBoosted Descending, createdAt Descending
-  //   • status Ascending, estate Ascending, isBoosted Descending, createdAt Descending
-  //   • status Ascending, rent Ascending, createdAt Descending
-  //   • status Ascending, propertyType Ascending, isBoosted Descending, createdAt Descending
+  //   • isPublished Ascending, status Ascending, isBoosted Descending, createdAt Descending
+  //   • isPublished Ascending, status Ascending, county Ascending, isBoosted Descending, createdAt Descending
+  //   • isPublished Ascending, status Ascending, town Ascending, isBoosted Descending, createdAt Descending
+  //   • isPublished Ascending, status Ascending, estate Ascending, isBoosted Descending, createdAt Descending
+  //   • isPublished Ascending, status Ascending, rent Ascending, createdAt Descending
+  //   • isPublished Ascending, status Ascending, propertyType Ascending, isBoosted Descending, createdAt Descending
   //
   // If you hit "The query requires an index" in debug console,
   // click the link Firebase provides to create it automatically.
@@ -260,6 +264,9 @@ class PropertyService {
   }) async {
     // ── Build the Firestore query ───────────────────────────
     Query q = _col;
+
+    // 0. Always require published listings for tenant search
+    q = q.where('isPublished', isEqualTo: true);
 
     // 1. Status (always filter vacant first — narrowest early)
     if (filter.vacantOnly) {
@@ -416,6 +423,7 @@ class PropertyService {
     required double neLng,
   }) async {
     final snapshot = await _col
+        .where('isPublished', isEqualTo: true)
         .where('status', isEqualTo: 'vacant')
         .where('latitude', isGreaterThanOrEqualTo: swLat)
         .where('latitude', isLessThanOrEqualTo: neLat)

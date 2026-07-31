@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-import 'firebase_options.dart';  // ← No space after 'package:'
+import 'firebase_options.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/constants/kenya_locations.dart';
 import 'core/services/app_provider.dart';
 import 'core/services/theme_controller.dart';
+import 'models/property_model.dart';
 
 import 'features/auth/screens/splash_screen.dart';
 import 'features/auth/screens/login_screen.dart';
@@ -26,13 +27,17 @@ import 'features/profile/screens/notifications_screen.dart';
 import 'features/profile/screens/notification_preferences_screen.dart';
 import 'features/profile/screens/location_settings_screen.dart';
 import 'features/profile/screens/appearance_screen.dart';
+import 'features/profile/screens/help_centre_screen.dart';
+import 'features/profile/screens/contact_us_screen.dart';
+import 'features/profile/screens/report_fake_listing_screen.dart';
+import 'features/profile/screens/rate_app_screen.dart';
 import 'features/landlord/screens/landlord_dashboard_screen.dart';
 import 'features/landlord/screens/add_listing_screen.dart';
 import 'features/payments/screens/boost_listing_screen.dart';
 import 'features/payments/screens/payment_history_screen.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();  // ← WidgetsFlutterBinding, not WidgetsBinding
+  WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -157,6 +162,29 @@ class ReadyRentalsApp extends StatelessWidget {
 
       case AppRoutes.paymentHistory:
         page = const PaymentHistoryScreen();
+        break;
+
+      case AppRoutes.helpCentre:
+        page = HelpCentreScreen();
+        break;
+
+      case AppRoutes.contactUs:
+        page = ContactUsScreen();
+        break;
+
+      case AppRoutes.reportAFakeListing:
+        final args = settings.arguments;
+        if (args is PropertyModel) {
+          page = ReportFakeListingScreen(property: args);
+        } else {
+          // Fallback: show a simple error page or redirect
+          page = const Scaffold(
+            body: Center(child: Text('Open this from a property listing.')),
+          );
+        }
+        break;
+      case AppRoutes.rateReadyRentals:
+        page = RateAppScreen();
         break;
 
       default:

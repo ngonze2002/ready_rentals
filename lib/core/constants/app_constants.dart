@@ -28,6 +28,10 @@ class AppRoutes {
   static const String listingAnalytics = '/listing-analytics';
   static const String boostListing = '/boost-listing';
   static const String paymentHistory  = '/payment-history';
+  static const String helpCentre      = '/help-centre';
+  static const String contactUs       = '/contact-us';
+  static const String reportAFakeListing = '/report-a-fake-listing';
+  static const String rateReadyRentals = '/rate-readyrentals';
 }
 
 class AppStrings {

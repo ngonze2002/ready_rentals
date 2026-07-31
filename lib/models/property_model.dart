@@ -45,7 +45,7 @@ class PropertyModel {
 
   final List<String> amenities;
 
-  final PropertyStatus status;
+  final PropertyStatus status; // vacancy status (vacant / occupied)
 
   final bool isVerified;
   final bool isBoosted;
@@ -60,6 +60,11 @@ class PropertyModel {
   final double averageRating;
   final int reviewCount;
   // ─────────────────────
+
+  // ─── ADMIN WORKFLOW FIELDS ───
+  final bool isPublished;
+  final String listingStatus; // 'published' | 'under_review' | 'removed'
+  // ─────────────────────────────
 
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -98,6 +103,10 @@ class PropertyModel {
     this.averageRating = 0.0,
     this.reviewCount = 0,
     // ───────────────────────
+    // ─── ADMIN WORKFLOW DEFAULTS ───
+    this.isPublished = true,
+    this.listingStatus = 'published',
+    // ───────────────────────────────
     required this.createdAt,
     required this.updatedAt,
     this.availableFrom,
@@ -111,6 +120,25 @@ class PropertyModel {
   }
 
   factory PropertyModel.fromMap(Map<String, dynamic> map, String id) {
+    // The backend may write 'under_review' or 'removed' into the 'status'
+    // field for admin workflow. We separate that from vacancy status.
+    final rawStatus = map['status'] as String?;
+    final vacancyStatus = rawStatus == 'occupied'
+        ? PropertyStatus.occupied
+        : PropertyStatus.vacant;
+
+    // If the backend wrote an admin status string, capture it;
+    // otherwise fall back to a dedicated 'listingStatus' field or default.
+    final String adminStatus;
+    if (rawStatus != null &&
+        (rawStatus == 'under_review' ||
+            rawStatus == 'removed' ||
+            rawStatus == 'published')) {
+      adminStatus = rawStatus;
+    } else {
+      adminStatus = map['listingStatus'] as String? ?? 'published';
+    }
+
     return PropertyModel(
       id: (map['id'] as String?)?.isNotEmpty == true
           ? map['id']
@@ -138,9 +166,7 @@ class PropertyModel {
       imageUrls: List<String>.from(map['imageUrls'] ?? const []),
       videoUrl: map['videoUrl'],
       amenities: List<String>.from(map['amenities'] ?? const []),
-      status: map['status'] == 'occupied'
-          ? PropertyStatus.occupied
-          : PropertyStatus.vacant,
+      status: vacancyStatus,
       isVerified: map['isVerified'] ?? false,
       isBoosted: map['isBoosted'] ?? false,
       isFeatured: map['isFeatured'] ?? false,
@@ -151,6 +177,10 @@ class PropertyModel {
       averageRating: (map['averageRating'] as num?)?.toDouble() ?? 0.0,
       reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
       // ──────────────────────
+      // ─── ADMIN WORKFLOW PARSING ───
+      isPublished: map['isPublished'] ?? true,
+      listingStatus: adminStatus,
+      // ───────────────────────────────
       createdAt: _toDate(map['createdAt']) ?? DateTime.now(),
       updatedAt: _toDate(map['updatedAt']) ?? DateTime.now(),
       availableFrom: _toDate(map['availableFrom']),
@@ -192,6 +222,10 @@ class PropertyModel {
       'averageRating': averageRating,
       'reviewCount': reviewCount,
       // ────────────────────────────
+      // ─── ADMIN WORKFLOW SERIALIZATION ───
+      'isPublished': isPublished,
+      'listingStatus': listingStatus,
+      // ────────────────────────────────────
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
       'availableFrom':
@@ -242,6 +276,10 @@ class PropertyModel {
     double? averageRating,
     int? reviewCount,
     // ──────────────────────
+    // ─── ADMIN WORKFLOW COPYWITH ───
+    bool? isPublished,
+    String? listingStatus,
+    // ───────────────────────────────
     String? landlordPhotoUrl,
     List<String>? imageUrls,
     List<String>? amenities,
@@ -280,6 +318,10 @@ class PropertyModel {
       averageRating: averageRating ?? this.averageRating,
       reviewCount: reviewCount ?? this.reviewCount,
       // ──────────────────────
+      // ─── ADMIN WORKFLOW COPYWITH ───
+      isPublished: isPublished ?? this.isPublished,
+      listingStatus: listingStatus ?? this.listingStatus,
+      // ───────────────────────────────
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       availableFrom: availableFrom,

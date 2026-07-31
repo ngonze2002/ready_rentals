@@ -206,6 +206,15 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
           icon: Icons.share_outlined,
           onTap: () {}, // TODO: Share
         ),
+        _circleButton(
+          icon: Icons.flag_outlined,
+          color: AppColors.danger,
+          onTap: () => Navigator.pushNamed(
+            context,
+            AppRoutes.reportAFakeListing,
+            arguments: _property,
+          ),
+        ),
       ],
     );
   }
@@ -329,6 +338,33 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                 ),
               ),
               if (_property.isVerified) const VerifiedBadge(),
+              // Under Review badge
+              if (_property.listingStatus == 'under_review')
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.warning_amber_rounded,
+                          color: Colors.amber, size: 12),
+                      SizedBox(width: 4),
+                      Text(
+                        'Under Review',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.amber,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
 
@@ -402,6 +438,41 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
               ),
             ],
           ),
+
+          // ── Under Review warning banner ──
+          if (_property.listingStatus == 'under_review') ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber.withOpacity(0.30)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Icon(Icons.warning_amber_rounded,
+                      color: Colors.amber, size: 20),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'This listing is under review by our team. '
+                          'Please verify details independently before making any payments.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFB45309),
+                        fontFamily: 'Inter',
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           // Available from
           if (_property.availableFrom != null) ...[
