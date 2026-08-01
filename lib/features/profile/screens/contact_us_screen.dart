@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../../core/theme/app_theme.dart';
 
 class ContactUsScreen extends StatefulWidget {
@@ -41,10 +43,25 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   Future<void> _sendMessage() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _sending = true);
-    // Simulate network request — replace with your real API call
-    await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
-    setState(() { _sending = false; _sent = true; });
+    try {
+      await FirebaseFirestore.instance.collection('contact_requests').add({
+        'uid': FirebaseAuth.instance.currentUser?.uid,
+        'name': _nameCtrl.text.trim(),
+        'email': _emailCtrl.text.trim(),
+        'category': _category,
+        'message': _msgCtrl.text.trim(),
+        'status': 'new',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      setState(() { _sending = false; _sent = true; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to send: $e')),
+      );
+    }
   }
 
   @override
@@ -141,7 +158,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
               value: 'readyrentals@gmail.com',
               subtitle: 'Reply within 24 hours',
               onTap: () => _launch(
-                'mailto:readyrentals@gmail.com'
+                'mailto:readyreantals@gmail.com'
                     '?subject=ReadyRentals Support Request',
               ),
             ),
