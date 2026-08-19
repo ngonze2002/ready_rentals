@@ -11,6 +11,7 @@ import '../../../core/services/chat_service.dart';
 import '../../../core/services/app_provider.dart';
 import '../../../core/services/theme_controller.dart';
 import '../../../models/user_model.dart';
+import '../../../features/profile/screens/become_a_landlord_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -367,7 +368,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconColor: AppColors.accent,
                     label: 'List your property',
                     subtitle: 'Switch to a landlord account to add listings',
-                    onTap: () {},
+                    onTap: () => showBecomeLandlordSheet(context), // <-- CHANGED
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),

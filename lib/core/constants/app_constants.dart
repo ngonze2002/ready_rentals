@@ -20,6 +20,7 @@ class AppRoutes {
   static const String notificationPreferences = '/notification-preferences';
   static const String locationSettings = '/location-settings';
   static const String appearance = '/appearance';
+  static const String becomeALandlord = '/become_a_landlord';
 
   // Landlord
   static const String landlordDashboard = '/landlord-dashboard';

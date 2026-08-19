@@ -183,6 +183,7 @@ class ReadyRentalsApp extends StatelessWidget {
           );
         }
         break;
+
       case AppRoutes.rateReadyRentals:
         page = RateAppScreen();
         break;
